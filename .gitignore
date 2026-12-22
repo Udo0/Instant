@@ -1,0 +1,25 @@
+# Firebase environment-specific configuration and credentials
+**/firebase_options.dart
+!mobile/config/firebase_options.dart.template
+**/google-services.json
+**/GoogleService-Info.plist
+**/.firebaserc
+mobile/firebase.json
+**/*service-account*.json
+**/*serviceAccount*.json
+**/.env
+**/.env.*
+**/*.jks
+**/*.keystore
+**/key.properties
+**/local.properties
+
+# Generated files
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/coverage/
+**/*.apk
+**/*.aab
+**/.idea/
+**/.DS_Store
