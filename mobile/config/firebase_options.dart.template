@@ -1,0 +1,9 @@
+// Compile-only placeholder for static analysis and unit tests.
+// Run FlutterFire CLI in the mobile directory to generate the real file.
+import 'package:firebase_core/firebase_core.dart';
+
+class DefaultFirebaseOptions {
+  static FirebaseOptions get currentPlatform => throw UnsupportedError(
+        'Configure your own development Firebase project before running Instant.',
+      );
+}
