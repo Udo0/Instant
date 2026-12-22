@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwnerRole() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // Profiles: each user reads/creates only their own, and cannot change their role later.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role in ['customer', 'owner'];
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    // Venues: everyone signed in can browse; only the owning business can write.
+    match /venues/{venueId} {
+      allow read: if signedIn();
+      allow create: if isOwnerRole() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Slot counters (capacity). Written inside booking transactions.
+      // NOTE: for production, move booking creation to a Cloud Function so
+      // clients cannot write counters directly.
+      match /slots/{slotId} {
+        allow read: if signedIn();
+        allow write: if signedIn()
+          && request.resource.data.booked is int
+          && request.resource.data.booked >= 0
+          && request.resource.data.booked <=
+             get(/databases/$(database)/documents/venues/$(venueId)).data.capacityPerSlot;
+      }
+    }
+
+    // Bookings: visible to the customer who made it and the venue owner.
+    match /bookings/{bookingId} {
+      allow read: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid
+                    && request.resource.data.status == 'confirmed';
+      allow update: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || resource.data.ownerId == request.auth.uid);
+    }
+  }
+}
